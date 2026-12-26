@@ -130,7 +130,7 @@ ol.how{padding-left:20px;margin:6px 0;font-size:14px;line-height:1.65}ol.how li{
 .bbar{position:relative;height:14px;background:#ece9df;display:block}.bbar i{position:absolute;left:0;top:0;bottom:0;display:block}.bbar .ln{width:2px;background:#2f4640;top:-3px;bottom:-3px}
 ul.notes{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}ul.notes li{margin-bottom:6px}
 </style></head><body><div id="app"></div><script>'use strict';
-const VER='1.4.0', SCHEMA=1;
+const VER='1.4.1', SCHEMA=1;
 const TYPES={dep:'예금',sav:'적금',inv:'투자자산',etc:'기타자산',debt:'부채'};
 const TYPE_ORDER=['dep','sav','inv','etc','debt'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -391,14 +391,14 @@ function vList(id){const a=id&&acct(id),ym=ui.ym,tabs=[['all','전체'],['inc','
 V.list=()=>vList();V.acct=id=>acct(id)?vList(id):V.home();
 
 // ───────── 1.4: 예상 항목·예산·업데이트 안내 ─────────
-const NOTES=[{v:'1.4.0',d:'2026-12-26',items:['<b>예산</b>: 통마다 한 달 예산을 정하고, 리포트의 \'예산\' 탭에서 쓴 돈과 남은 예상 지출을 예산과 비교해 볼 수 있어요. 새 달에는 지난달 예산이나 지난달 실적을 그대로 가져올 수 있어요.','<b>예상 항목</b>: 앞으로 나갈 돈과 들어올 돈(고정비, 급여, 적금 이체 등)을 미리 넣어 두면 월말 잔고를 예상해 줘요. 매달 반복도 돼요. 그날이 되면 목록에 회색으로 나타나니, 눌러서 확정하거나 날짜를 바꾸면 돼요.','<b>켜고 끄기</b>: 두 기능은 기본으로 꺼져 있어요. <b>설정 → 예산 / 예상 항목</b>에서 켜 주세요.','<b>업데이트 기록</b>: 업데이트하면 처음 열 때 이렇게 바뀐 점을 알려드려요. 지난 안내는 설정 → 업데이트 기록에서 다시 볼 수 있어요.']}];
+const NOTES=[{v:'1.4.1',d:'2026-12-26',items:['<b>예상 항목 고침</b>: 아직 한 번도 마감하지 않은 경우 예상 항목이 목록과 월말 예상 잔고에 나타나지 않던 문제를 고쳤어요.']},{v:'1.4.0',d:'2026-12-26',items:['<b>예산</b>: 통마다 한 달 예산을 정하고, 리포트의 \'예산\' 탭에서 쓴 돈과 남은 예상 지출을 예산과 비교해 볼 수 있어요. 새 달에는 지난달 예산이나 지난달 실적을 그대로 가져올 수 있어요.','<b>예상 항목</b>: 앞으로 나갈 돈과 들어올 돈(고정비, 급여, 적금 이체 등)을 미리 넣어 두면 월말 잔고를 예상해 줘요. 매달 반복도 돼요. 그날이 되면 목록에 회색으로 나타나니, 눌러서 확정하거나 날짜를 바꾸면 돼요.','<b>켜고 끄기</b>: 두 기능은 기본으로 꺼져 있어요. <b>설정 → 예산 / 예상 항목</b>에서 켜 주세요.','<b>업데이트 기록</b>: 업데이트하면 처음 열 때 이렇게 바뀐 점을 알려드려요. 지난 안내는 설정 → 업데이트 기록에서 다시 볼 수 있어요.']}];
 const feat=k=>!!(S.set.feat||{})[k];
 const PK={exp:'지출',inc:'수입',tr:'이체'};
 // 예상 항목: 계획(plan) 하나가 달마다 한 번씩 나타남(occurrence)
 function occOf(p,ym){if(p.rep){const s=p.date.slice(0,7);if(ym<s||(p.end&&ym>p.end)||(p.done||{})[ym])return null;const dd=Math.min(p.day||Number(p.date.slice(8)),Number(lastDay(ym).slice(8)));return{p,ym,id:p.id+'@'+ym,date:(p.moved||{})[ym]||ym+'-'+p2(dd)}}
  return p.date.slice(0,7)===ym?{p,ym,id:p.id+'@'+ym,date:p.date}:null}
 function occs(ym){return S.plans.map(p=>occOf(p,ym)).filter(Boolean).filter(o=>!locked(o.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
-function occsUpTo(ym){const f=firstOpen().slice(0,7);if(f>ym)return[];let r=[];for(let m=f;m<=ym;m=addYm(m,1))r=r.concat(occs(m));return r}
+function occsUpTo(ym){const l=lastClosed(),f=l?addYm(l,1):S.plans.reduce((m,p)=>p.date.slice(0,7)<m?p.date.slice(0,7):m,ym);if(f>ym)return[];let r=[];for(let m=f;m<=ym;m=addYm(m,1))r=r.concat(occs(m));return r}
 const overdue=()=>feat('plan')?occsUpTo(curYm()).filter(o=>o.date<today()):[];
 const findOcc=id=>{const[pid,ym]=id.split('@'),p=S.plans.find(x=>x.id===pid);return p&&occOf(p,ym)};
 function occEff(o,id){const p=o.p;if(p.type==='exp')return p.acct===id?-p.amt:0;if(p.type==='inc')return p.acct===id?p.amt:0;return(p.acct===id?-p.amt:0)+(p.to===id?p.amt:0)}
